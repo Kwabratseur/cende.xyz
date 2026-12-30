@@ -16,9 +16,11 @@ h1 span,h2 span{display:inline-block}
 .lang a[aria-current]{color:var(--txt);text-decoration:underline;text-decoration-color:var(--coral);text-decoration-thickness:2px}
 .room{cursor:pointer}.room .wall{fill:transparent;stroke:#e9dcc6;stroke-width:5}
 .room:hover .wall,.room:focus-visible .wall{stroke:#ffc874}.room:focus{outline:none}
-.room text{fill:#fff7ea;paint-order:stroke;stroke:rgba(40,20,24,.42);stroke-width:3px;stroke-linejoin:round;font-weight:700;font-size:15px}.room .deg{font-size:23px;font-weight:850;font-variant-numeric:tabular-nums}
+.room text{fill:#fff7ea;paint-order:stroke;stroke:rgba(40,20,24,.72);stroke-width:3.5px;stroke-linejoin:round;font-weight:700;font-size:15px}.room .deg{font-size:23px;font-weight:850;font-variant-numeric:tabular-nums}
 .thing{fill:#0b2028;opacity:.62}.lit{fill:#ffe0a4}
-#gaps{fill:#ffc874}
+#gaps{fill:#ffc874}.stage,.front{touch-action:manipulation}
+.ring{position:absolute;width:var(--size);height:var(--size);margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2);border:3px solid #ffe0a4;border-radius:50%;pointer-events:none;animation:ring .55s ease-out forwards}.ring.cold{border-color:#a8e2ff}
+@keyframes ring{from{transform:scale(.15);opacity:.95}to{transform:scale(1);opacity:0}}
 .strip{position:absolute;left:2.5%;width:44%;bottom:0;height:var(--strip);display:grid;align-content:center;gap:4px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools button{min-height:44px;padding:0 16px;border:1px solid rgba(248,240,226,.35);border-radius:22px;background:#0b2023;font-size:16px;white-space:nowrap}

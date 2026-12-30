@@ -106,7 +106,7 @@ wasm(WASM).then(async m => {
   }
 
   function touch(e) {
-    if (e.target.closest('main, .strip')) { at = last = null; return; }
+    if (e.target.closest('main, .strip, .lang')) { at = last = null; return; }
     box = stage.getBoundingClientRect();
     at = [(e.clientX - box.left) / W * gw, (e.clientY - box.top) / H * gh];
     const o = last || at, n = Math.ceil(Math.hypot(at[0] - o[0], at[1] - o[1])) || 1;
@@ -118,6 +118,21 @@ wasm(WASM).then(async m => {
   scene.addEventListener('pointerdown', e => { down = true; moved = false; last = null; touch(e); });
   scene.addEventListener('pointermove', touch);
   addEventListener('pointerup', e => { down = false; if (e.pointerType !== 'mouse') at = last = null; });
+  /* every click is a burst of heat or cold, and quick clicks add up */
+  let pace = 0, before = 0;
+  scene.addEventListener('click', e => {
+    if (tool > 1 || moved || e.target.closest('main, .strip, .lang')) return;
+    box = stage.getBoundingClientRect();
+    const x = e.clientX - box.left, y = e.clientY - box.top;
+    pace = Math.min(12, pace * Math.exp((before - e.timeStamp) / 900) + 1); before = e.timeStamp;
+    m.burst(x / W * gw, y / H * gh, 9 + pace, (tool ? -1 : 1) * (3 + 1.3 * pace));
+    if (still) { m.step(20); paint(); return; }
+    const ring = document.createElement('i');
+    ring.className = tool ? 'ring cold' : 'ring';
+    ring.style.cssText = `left:${x}px;top:${y}px;--size:${(9 + pace) * 2.4 * W / gw}px`;
+    ring.onanimationend = () => ring.remove();
+    stage.append(ring);
+  });
   addEventListener('pointercancel', () => { down = false; at = last = null; });
   scene.addEventListener('pointerleave', () => at = last = null);
   for (const i of [0, 1, 2, 3, 4]) $('t' + i).onclick = () => { tool = i; for (const j of [0, 1, 2, 3, 4]) $('t' + j).setAttribute('aria-pressed', i === j); };
@@ -130,11 +145,12 @@ wasm(WASM).then(async m => {
     if (scrollY + innerHeight > document.documentElement.scrollHeight - 4) s = secs[secs.length - 1];
     if (now !== s) { now = s; m.choose(+s.dataset.r); inked = ''; $('lamp').style.opacity = s.dataset.r === '6' ? 1 : 0; }
   }
-  let rest;
+  let rest, opening;
   addEventListener('scroll', () => { spy(); if (still) { clearTimeout(rest); rest = setTimeout(() => { ignite(); m.step(900); paint(); }, 120); } }, {passive: true});
   for (const g of [...rooms, outside]) {
     const go = () => secs.find(s => s.dataset.r === g.dataset.r).scrollIntoView();
-    g.addEventListener('click', () => { if (!tool && !moved) go(); });
+    /* one click opens the room's section, a series of clicks is meant for the air */
+    g.addEventListener('click', e => { clearTimeout(opening); if (tool < 2 && !moved && e.detail < 2 && now.dataset.r !== g.dataset.r) opening = setTimeout(go, 380); });
     g.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   }
   $('hour').addEventListener('input', e => { held = true; m.set_hour(+e.target.value); if (still) m.step(300); paint(); });

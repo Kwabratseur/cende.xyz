@@ -13,6 +13,8 @@
 #define SCALE 3
 #define ROOMS 6
 #define ZONES 64
+#define COLDEST -30.f
+#define HOTTEST 90.f
 
 enum { OUT, WALL = 7, SOIL = 8 };              /* 1..6: rooms */
 
@@ -137,7 +139,11 @@ void API(brush)(float cx, float cy, float r, int tool) {
     float dx = x - cx, dy = y - cy, d = sqrtf_(dx * dx + dy * dy);
     if (d > r) continue;
     int i = y * w + x, wall = kind[i] == WALL, in = kind[i] != OUT;
-    if (tool < 2) { T[i] += ((tool ? in ? 2.f : -9.f : in ? 24.f : 32.f) - T[i]) * (in ? .04f : .1f) * (1 - d / r); continue; }
+    if (tool < 2) {
+      float to = (tool ? in ? 2.f : -9.f : in ? 24.f : 32.f) - T[i];
+      if (tool ? to < 0 : to > 0) T[i] += to * (in ? .04f : .1f) * (1 - d / r);
+      continue;
+    }
     if (kind[i] == SOIL) continue;
     built = 1;
     if (tool == 2) K[i] = .02f, added[i] = wall ? 0 : 2;
@@ -145,6 +151,17 @@ void API(brush)(float cx, float cy, float r, int tool) {
     if (tool == 4) K[i] = .0015f, added[i] = 3;
   }
   if (built) find_zones();
+}
+
+/* one click: a burst of so many degrees, which stays inside the space it is given to */
+void API(burst)(float cx, float cy, float r, float degrees) {
+  int here = zone[(int)clampf(cy, 0, h - 1) * w + (int)clampf(cx, 0, w - 1)];
+  for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+    float dx = x - cx, dy = y - cy, u = 1 - (dx * dx + dy * dy) / (r * r);
+    int i = y * w + x;
+    if (u <= 0 || (here ? zone[i] != here : kind[i] == WALL)) continue;
+    T[i] = clampf(T[i] + degrees * u * u, COLDEST, HOTTEST);
+  }
 }
 
 static float sample(const float *f, float x, float y) {
@@ -158,16 +175,19 @@ float API(temperature)(float x, float y) { return sample(T, x, y); }
 
 /* night air to radiator: night, petrol, plum, coral, sun, cream */
 static const float ramp[][4] = {
-  {-4, 6, 18, 30}, {3, 12, 37, 42}, {8, 20, 54, 58}, {12.5f, 66, 70, 80},
+  {COLDEST, 226, 246, 255}, {-16, 92, 172, 208}, {-4, 14, 50, 78}, {2, 11, 34, 42},
+  {4, 12, 37, 42}, {8, 20, 54, 58}, {12.5f, 66, 70, 80},
   {16.5f, 122, 80, 78}, {21, 236, 124, 84}, {26, 255, 200, 116}, {34, 255, 244, 220},
+  {60, 255, 250, 238}, {HOTTEST, 255, 255, 255},
 };
 
-#define COLOURS 760                            /* 0.05 degree each */
+#define RAMP ((int)(sizeof ramp / sizeof *ramp))
+#define COLOURS 2400                           /* 0.05 degree each */
 static float colour[COLOURS][3];
 static void mix_colours(void) {
   for (int i = 0, j = 1; i < COLOURS; i++) {
     float t = ramp[0][0] + i * .05f;
-    while (j < 7 && t > ramp[j][0]) j++;
+    while (j < RAMP - 1 && t > ramp[j][0]) j++;
     float u = (t - ramp[j - 1][0]) / (ramp[j][0] - ramp[j - 1][0]);
     for (int n = 0; n < 3; n++) colour[i][n] = ramp[j - 1][n + 1] * (1 - u) + ramp[j][n + 1] * u;
   }
@@ -197,7 +217,7 @@ void API(draw)(void) {
       if (g2 > .000144f && k != WALL) {
         float g = sqrtf_(g2) / SCALE, q = t / 1.5f, d = absf(q - floorf_(q + .5f)) * 1.5f;
         if (d < 1.25f * g) {
-          float line = (1 - smooth(.35f, 1.25f, d / g)) * .26f * smooth(.004f, .03f, g);
+          float line = (1 - smooth(.35f, 1.25f, d / g)) * .26f * smooth(.004f, .03f, g) * (1 - smooth(.4f, .8f, g));
           line *= 1 - calm * smooth(text_x - 34, text_x, gx) * (1 - smooth(cold + 4, cold + 7, t));
           for (int n = 0; n < 3; n++) c[n] += (255 - c[n]) * line;
         }
