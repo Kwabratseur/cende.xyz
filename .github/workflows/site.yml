@@ -1,0 +1,42 @@
+# Builds the site on every push. Puts it on GitHub Pages only when started by hand
+# (Actions, site, Run workflow), so nothing goes public by accident.
+name: site
+on:
+  push:
+  workflow_dispatch:
+  # Once the site is public, this keeps the repository activity fresh. Also add
+  # github.event_name == 'schedule' to the two conditions below.
+  # schedule:
+  #   - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang lld
+      - run: make data   # newest posts and repository activity; keeps the stored ones when offline
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: make
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

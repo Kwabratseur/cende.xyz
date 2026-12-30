@@ -1,1 +1,51 @@
 # cende.xyz
+
+The personal website of Jeroen van 't Ende, mostly in C.
+
+- `content/content.h`: all text, publications and projects. This is the file to edit.
+- `src/site.c`: the static site generator. Packs styles, the font and the WebAssembly into one page.
+- `src/wasm/scene.c`: the heat field, compiled to WebAssembly without a C library.
+- `static/`: the drawing of the house (`house.svg`), styles, and the script that ties page and solver together.
+- `data/`: the latest Mastodon posts and the activity of each repository, refreshed with `make data`.
+- `files/`: documents to download, such as the thesis. They are copied to the site as they are.
+
+The page is one simulation. The house, the ground, the night air and the name are cells in the same grid; walls insulate,
+an opened wall leaks, headings give off heat as they scroll by, and the room you read about is heated by its thermostat.
+
+## Build
+
+Needs a C compiler, and clang with lld for WebAssembly.
+
+```bash
+make serve
+```
+
+`make data` needs curl, jq and git. The posts are also refreshed in the browser of the visitor, straight from masto.nu.
+
+## Contact form
+
+A static page cannot send mail, so the form uses [Web3Forms](https://web3forms.com). Ask there for an access key with the
+address that should receive the messages, and put the key in `CONTACT_KEY` in `content/content.h`. The key is meant to be
+public; the address is not in the site. Without a key the form says that it is not connected.
+
+## Put it online
+
+The workflow *site* builds on every push and publishes only when you start it by hand. First choose *GitHub Actions* as the
+source in Settings, Pages. Pages on a private repository needs a paid GitHub plan; otherwise make the repository public first.
+
+The page has no absolute links, so a proxy in front is enough. Leave *Custom domain* empty, as for heatmind-site.
+In the server block for `cende.xyz` in nginx (or *Custom Nginx Configuration* in Nginx Proxy Manager):
+
+```nginx
+location / {
+    proxy_pass https://kwabratseur.github.io/cende.xyz/;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host kwabratseur.github.io;
+    proxy_redirect https://kwabratseur.github.io/cende.xyz/ /;
+    proxy_redirect http://kwabratseur.github.io/cende.xyz/ /;
+}
+```
+
+The code has an MIT license; the font Figtree has the SIL Open Font License (`static/font/`), and the documents in `files/` are not
+covered by either.

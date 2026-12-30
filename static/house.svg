@@ -1,0 +1,30 @@
+<svg id="house" viewBox="22 0 584 532" preserveAspectRatio="xMidYMax meet" role="group" aria-label="A house with a room for every part of my work">
+  <g id="stars" fill="#f8f0e2"></g>
+  <circle id="orb" r="24" fill="#ffc874"/>
+  <path d="M420 92h34v84l-34-24z" fill="#8f5a4e"/><g id="smoke" fill="#e9dcc6"></g>
+  <g class="room" data-r="0" tabindex="0" role="link" aria-label="Attic, earlier tinkering"><path class="wall" d="M52 236L300 66L548 236Z" stroke-linejoin="round"/>
+    <path class="thing" d="M196 194h52v40h-52zM256 208h34v26h-34zM206 174h30v18h-30z"/><g class="leds" fill="#ffc874"></g>
+    <text x="300" y="132" text-anchor="middle" class="deg"></text><text x="300" y="152" text-anchor="middle">Attic</text></g>
+  <g class="room" data-r="1" tabindex="0" role="link" aria-label="Study, publications"><rect class="wall" x="66" y="236" width="234" height="146"/>
+    <path class="thing" d="M80 284h62v96h-62zM176 334h108v7h-5v39h-7v-39h-84v39h-7v-39h-5z"/>
+    <path fill="#e9dcc6" opacity=".75" d="M86 292h6v22h-6zM94 296h5v18h-5zM101 290h8v24h-8zM112 295h5v19h-5zM86 324h9v22h-9zM98 328h5v18h-5zM106 322h6v24h-6zM118 326h12v20h-12zM90 356h26v5h-26zM88 363h30v5h-30zM212 330h38v4h-38z"/><path class="lit" d="M250 306l16-12 10 14z"/>
+    <text x="286" y="266" text-anchor="end" class="deg"></text><text x="80" y="265">Study</text></g>
+  <g class="room" data-r="2" tabindex="0" role="link" aria-label="Lab, air, sun and simulation"><rect class="wall" x="300" y="236" width="234" height="146"/>
+    <path class="thing" d="M316 340h130v7h-7v33h-7v-33h-103v33h-7v-33h-6z"/><path fill="#e9dcc6" opacity=".8" d="M336 340l12-22v-14h10v14l12 22zM390 340v-26h8v26zM404 340v-34h8v34zM418 340v-18h8v18z"/>
+    <g id="fan" transform="translate(496 330)"><circle r="24" class="thing"/><path id="blades" fill="#e9dcc6" d="M0 0Q-4-20 7-20Q12-10 0 0Q20-4 20 7Q10 12 0 0Q4 20-7 20Q-12 10 0 0Q-20 4-20-7Q-10-12 0 0"/></g>
+    <text x="520" y="266" text-anchor="end" class="deg"></text><text x="314" y="265">Lab</text></g>
+  <g class="room" data-r="3" tabindex="0" role="link" aria-label="Living room, Home Assistant"><rect class="wall" x="66" y="382" width="188" height="146"/>
+    <path class="thing" d="M82 478q0-12 12-12h84q12 0 12 12v14h6v34h-120v-34h6z"/>
+    <path fill="#0c2028" d="M148 470q-4-22 12-24l2-9 6 6h6l6-6 1 14q-2 8-8 9 2 6 0 10zM150 468q-16 2-18-12 2-4 5-1 2 8 14 8z"/><circle cx="168" cy="449" r="1.6" fill="#ffc874"/><circle cx="175" cy="449" r="1.6" fill="#ffc874"/>
+    <text x="240" y="412" text-anchor="end" class="deg"></text><text x="80" y="411">Living room</text></g>
+  <g class="room" data-r="4" tabindex="0" role="link" aria-label="Workshop, measure, fit and trace"><rect class="wall" x="254" y="382" width="170" height="146"/>
+    <path class="thing" d="M268 484h118v7h-7v35h-7v-35h-91v35h-7v-35h-6zM284 446h62v36h-62z"/><rect x="289" y="451" width="38" height="26" fill="#0f2b2d"/><path d="M289 464h6v-8h6v16h6v-16h6v16h6v-8h8" fill="none" stroke="#ffc874" stroke-width="1.6"/><circle cx="337" cy="456" r="3" fill="#e9dcc6"/><circle cx="337" cy="467" r="3" fill="#e9dcc6"/>
+    <text x="410" y="412" text-anchor="end" class="deg"></text><text x="268" y="411">Workshop</text></g>
+  <g class="room" data-r="5" tabindex="0" role="link" aria-label="Hall, about me"><rect class="wall" x="424" y="382" width="110" height="146"/>
+    <path class="thing" d="M438 444h46v82h-46z"/><circle cx="476" cy="488" r="3" fill="#ffc874"/><path class="lit" d="M446 452h30v18h-30z" opacity=".8"/>
+    <text x="520" y="412" text-anchor="end" class="deg"></text><text x="438" y="433">Hall</text></g>
+  <g class="room post" data-r="6" tabindex="0" role="link" aria-label="Mailbox, posts and contact"><rect class="hit" x="538" y="410" width="62" height="120" fill="transparent"/>
+    <path d="M566 478h6v50h-6z" fill="#e9dcc6"/><path d="M548 462q0-14 14-14h20q14 0 14 14v20h-48z" fill="#ff8a5c"/><path d="M548 462q0-14 14-14t14 14v20h-28z" fill="#c9603f"/><path d="M554 464h16v3h-16z" fill="#0b2023"/><path d="M588 446v-14h9v7h-6v7z" fill="#ffc874"/>
+    <circle id="lamp" cx="572" cy="424" r="6" fill="#ffe0a4" style="opacity:0"/></g>
+  <g id="gaps"></g><g id="rads"></g>
+</svg>

@@ -1,0 +1,19 @@
+:root{color-scheme:dark;--ink:#0b2224;--deep:#0f2b2d;--bg:#163639;--line:rgba(246,236,220,.17);--txt:#f8f0e2;--dim:#b9cbc6;--coral:#ff8a5c;--sun:#ffc874}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.6 var(--font),system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--coral)}
+a:hover{color:var(--sun)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:4px}
+h1,h2,h3,p,ul,ol{margin:0}
+h1,h2,h3{line-height:1.12;letter-spacing:-.012em;text-wrap:balance}
+ul,ol{list-style:none;padding:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.year,.meta,.id{font-variant-numeric:tabular-nums}
+.who,.venue,.meta{color:var(--dim);font-size:15px;line-height:1.5}
+.id{overflow-wrap:anywhere}
+.links a{display:flex;flex-wrap:wrap;gap:0 12px;padding:10px 0;text-decoration:none;border-top:1px solid var(--line)}
+.links span{color:var(--dim);overflow-wrap:anywhere}
+.links a:hover span{color:inherit}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+[hidden]{display:none!important}
