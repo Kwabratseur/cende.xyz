@@ -21,8 +21,8 @@ const form = $('form'), say = t => $('f-state').textContent = t;
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (form.elements.botcheck.checked) return;
-  if (!form.dataset.key) { say('The mailbox is not connected yet, so nothing was sent.'); return; }
-  $('f-send').disabled = true; say('Sending…');
+  if (!form.dataset.key) { say(form.dataset.noKey); return; }
+  $('f-send').disabled = true; say(form.dataset.sending);
   try {
     const {name, email, message} = form.elements;
     const r = await fetch('https://api.web3forms.com/submit', {
@@ -31,7 +31,7 @@ form.addEventListener('submit', async e => {
     });
     const a = await r.json().catch(() => ({}));
     if (!r.ok || !a.success) throw 0;
-    form.reset(); say('Thank you, your message has been sent.');
-  } catch { say('That did not work. Your text is still here, so please try again in a moment.'); }
+    form.reset(); say(form.dataset.sent);
+  } catch { say(form.dataset.failed); }
   $('f-send').disabled = false;
 });

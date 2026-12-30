@@ -3,15 +3,17 @@
  *   site <pages-dir> <wasm-dir> <static-dir> <data-dir> <out-dir> <page.html>...
  *
  * Reads pages/<name>.html, replaces {{token}} and writes one self-contained
- * file per page: styles, fonts and WebAssembly are inside it, so it works
+ * file per page and language (English at the top, others in nl/ and lt/): styles, fonts and WebAssembly are inside it, so it works
  * behind any proxy and under any path. An unknown token stops the build. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include "../content/content.h"
 
 #define N(a) (sizeof(a) / sizeof *(a))
 static const char *wasm_dir, *static_dir, *data_dir;
+static int lang;
 
 static void die(const char *what, const char *name) {
   fprintf(stderr, "site: %s: %s\n", what, name);
@@ -58,19 +60,44 @@ static void base64(FILE *o, const char *dir, const char *name) {
   free(b);
 }
 
-static void anchor(FILE *o, const char *url, const char *text) {
-  fputs("<a href=\"", o); esc(o, url); fputs("\">", o); esc(o, text); fputs("</a>", o);
+/* the pages in nl/ and lt/ are one step away from files/ */
+static void anchor(FILE *o, const char *url, const char *label) {
+  fputs("<a href=\"", o);
+  if (lang && !strstr(url, "://")) fputs("../", o);
+  esc(o, url); fputs("\">", o); esc(o, label); fputs("</a>", o);
+}
+
+static const char *say(const char *key) {
+  for (size_t i = 0; i < N(phrases); i++) if (!strcmp(phrases[i].key, key)) return phrases[i].say[lang];
+  die("unknown phrase", key);
+  return 0;
+}
+
+/* a phrase with {1}, {2} and {3} filled in */
+static void fill(FILE *o, const char *key, const char *a, const char *b, const char *c) {
+  const char *with[] = {a, b, c};
+  for (const char *s = say(key); *s; s++)
+    if (*s == '{' && s[1] >= '1' && s[1] <= '3' && s[2] == '}') { esc(o, with[s[1] - '1']); s += 2; }
+    else fputc(*s, o);
+}
+
+static const char *number(int n) {
+  static char ring[4][16];
+  static int i;
+  i = (i + 1) % 4;
+  snprintf(ring[i], sizeof ring[i], "%d", n);
+  return ring[i];
 }
 
 static void put_bio(FILE *o) {
-  for (size_t i = 0; i < N(bio); i++) { fputs("<p>", o); esc(o, bio[i]); fputs("</p>\n", o); }
+  for (size_t i = 0; i < N(bio); i++) { fputs("<p>", o); esc(o, bio[i][lang]); fputs("</p>\n", o); }
 }
 
 static void put_links(FILE *o) {
   fputs("<ul class=links>\n", o);
   for (size_t i = 0; i < N(links); i++) {
     fputs("<li><a href=\"", o); esc(o, links[i].url); fputs("\"><b>", o); esc(o, links[i].name);
-    fputs("</b> <span>", o); esc(o, links[i].what); fputs("</span></a></li>\n", o);
+    fputs("</b> <span>", o); esc(o, links[i].what[lang]); fputs("</span></a></li>\n", o);
   }
   fputs("</ul>\n", o);
 }
@@ -85,7 +112,7 @@ static void put_papers(FILE *o) {
     fputs("</h3><p class=who>", o);
     esc(o, p->authors);
     fputs("</p><p class=venue>", o);
-    esc(o, p->venue);
+    esc(o, p->venue[lang]);
     if (*p->id) { fputs(" <span class=id>", o); esc(o, p->id); fputs("</span>", o); }
     fputs("</p></div></li>\n", o);
   }
@@ -118,7 +145,7 @@ static void read_repos(void) {
 
 /* a year of commits, one cell a week, coloured like the heat field */
 static void put_weeks(FILE *o, const int *week) {
-  fputs("<span class=weeks role=img aria-label=\"Commits per week, last twelve months\">", o);
+  fprintf(o, "<span class=weeks role=img aria-label=\"%s\">", say("weeks"));
   for (int i = 0; i < WEEKS; i++) {
     int c = week[i];
     fprintf(o, "<i class=w%d></i>", c >= 60 ? 5 : c >= 25 ? 4 : c >= 8 ? 3 : c >= 3 ? 2 : c > 0);
@@ -134,8 +161,9 @@ static void put_repo(FILE *o, const char *url) {
     for (int w = 0; w < WEEKS; w++) busy |= r->week[w];
     fputs("<p class=git>", o);
     if (busy) put_weeks(o, r->week);
-    fprintf(o, "<span>%d commits, last on %s", r->commits, r->last);
-    if (r->stars > 0) fprintf(o, ", %d star%s", r->stars, r->stars == 1 ? "" : "s");
+    fputs("<span>", o);
+    fill(o, "repo", number(r->commits), r->last, "");
+    if (r->stars > 0) fill(o, "stars", number(r->stars), "", "");
     fputs("</span></p>", o);
   }
 }
@@ -148,7 +176,9 @@ static void put_activity(FILE *o) {
   }
   fputs("<div class=\"git all\">", o);
   put_weeks(o, week);
-  fprintf(o, "<p>%d commits in %zu public repositories, %d of them in the last twelve months. Every cell is a week, warmer is busier.</p></div>\n", all, repo_count, year);
+  fputs("<p>", o);
+  fill(o, "activity", number(all), number((int)repo_count), number(year));
+  fputs("</p></div>\n", o);
 }
 
 /* data/posts.tsv: date, url, text */
@@ -170,8 +200,8 @@ static void put_posts(FILE *o) {
 static void put_steps(FILE *o) {
   fputs("<ol class=steps>\n", o);
   for (size_t i = 0; i < N(steps); i++) {
-    fputs("<li><b>", o); esc(o, steps[i].when); fputs("</b> <span>", o); esc(o, steps[i].what);
-    if (*steps[i].url) { fputc(' ', o); anchor(o, steps[i].url, "Read it"); }
+    fputs("<li><b>", o); esc(o, steps[i].when[lang]); fputs("</b> <span>", o); esc(o, steps[i].what[lang]);
+    if (*steps[i].url) { fputc(' ', o); anchor(o, steps[i].url, say("read")); }
     fputs("</span></li>\n", o);
   }
   fputs("</ol>\n", o);
@@ -180,8 +210,8 @@ static void put_steps(FILE *o) {
 static void put_days(FILE *o) {
   fputs("<ul class=days>\n", o);
   for (size_t i = 0; i < N(days); i++) {
-    fputs("<li><span>", o); esc(o, days[i].what);
-    fprintf(o, "</span><i style=\"width:%d%%\"></i><b>€ %d.%02d</b></li>\n", days[i].cents * 100 / days[0].cents, days[i].cents / 100, days[i].cents % 100);
+    fputs("<li><span>", o); esc(o, days[i].what[lang]);
+    fprintf(o, "</span><i style=\"width:%d%%\"></i><b>€ %d%c%02d</b></li>\n", days[i].cents * 100 / days[0].cents, days[i].cents / 100, lang ? ',' : '.', days[i].cents % 100);
   }
   fputs("</ul>\n", o);
 }
@@ -195,17 +225,32 @@ static void put_group(FILE *o, enum group g) {
     fprintf(o, "<li id=project-%zu><h3>", i);
     anchor(o, p->url, p->name);
     fputs("</h3><p>", o);
-    esc(o, p->line);
+    esc(o, p->line[lang]);
     fprintf(o, "</p><p class=meta><span>%d", a);
     if (b > a) fprintf(o, "–%d", b);
     fputs("</span>", o);
-    if (*p->more) { fputc(' ', o); anchor(o, p->more_url, p->more); }
+    if (*p->more_url) { fputc(' ', o); anchor(o, p->more_url, p->more[lang]); }
     fputs("</p>", o);
     put_repo(o, p->url);
     fputs("</li>\n", o);
   }
   fputs("</ul>\n", o);
 }
+
+/* relative links, so that they survive any proxy */
+static void put_languages(FILE *o) {
+  for (int l = 0; l < LANGS; l++)
+    fprintf(o, "<a href=\"%s%s%s\" hreflang=%s lang=%s title=\"%s\"%s>%s</a>", l == lang ? "./" : lang ? "../" : "", l && l != lang ? lang_code[l] : "",
+            l && l != lang ? "/" : "", lang_code[l], lang_code[l], lang_name[l], l == lang ? " aria-current=true" : "", lang_code[l]);
+}
+
+static void put_alternates(FILE *o) {
+  for (int l = 0; l < LANGS; l++)
+    fprintf(o, "<link rel=alternate hreflang=%s href=\"" SITE "%s%s\">\n", lang_code[l], l ? lang_code[l] : "", l ? "/" : "");
+  fputs("<link rel=alternate hreflang=x-default href=\"" SITE "\">\n", o);
+}
+
+static void expand(FILE *o, char *s);
 
 static void token(FILE *o, const char *t) {
   int g;
@@ -216,7 +261,7 @@ static void token(FILE *o, const char *t) {
   else if (!strcmp(t, "papers"))   put_papers(o);
   else if (!strcmp(t, "old-site")) esc(o, OLD_SITE);
   else if (sscanf(t, "group:%d", &g) == 1 && g >= 0 && g < GROUPS) put_group(o, g);
-  else if (sscanf(t, "group-name:%d", &g) == 1 && g >= 0 && g < GROUPS) esc(o, group_name[g]);
+  else if (sscanf(t, "group-name:%d", &g) == 1 && g >= 0 && g < GROUPS) esc(o, group_name[g][lang]);
   else if (!strcmp(t, "activity")) put_activity(o);
   else if (!strcmp(t, "posts"))    put_posts(o);
   else if (!strcmp(t, "steps"))    put_steps(o);
@@ -225,10 +270,26 @@ static void token(FILE *o, const char *t) {
   else if (!strcmp(t, "mastodon-url")) esc(o, MASTODON_URL);
   else if (!strcmp(t, "mastodon-api")) esc(o, "https://" MASTODON_HOST "/api/v1/accounts/" MASTODON_ID "/statuses?limit=20&exclude_replies=true&exclude_reblogs=true");
   else if (!strcmp(t, "contact-key")) esc(o, CONTACT_KEY);
+  else if (!strcmp(t, "lang"))     fputs(lang_code[lang], o);
+  else if (!strcmp(t, "languages"))  put_languages(o);
+  else if (!strcmp(t, "alternates")) put_alternates(o);
+  else if (!strncmp(t, "t:", 2))   esc(o, say(t + 2));
   else if (!strncmp(t, "wasm:", 5)) base64(o, wasm_dir, t + 5);
   else if (!strncmp(t, "font:", 5)) { fputs("data:font/woff2;base64,", o); base64(o, static_dir, t + 5); }
-  else if (!strncmp(t, "file:", 5)) { char *b = slurp(static_dir, t + 5, 0); fputs(b, o); free(b); }
+  else if (!strncmp(t, "file:", 5)) { char *b = slurp(static_dir, t + 5, 0); expand(o, b); free(b); }
   else die("unknown token", t);
+}
+
+/* prints s with its tokens replaced; s is used up */
+static void expand(FILE *o, char *s) {
+  char *a, *b;
+  while ((a = strstr(s, "{{")) && (b = strstr(a, "}}"))) {
+    fwrite(s, 1, (size_t)(a - s), o);
+    *b = 0;
+    token(o, a + 2);
+    s = b + 2;
+  }
+  fputs(s, o);
 }
 
 int main(int argc, char **argv) {
@@ -237,18 +298,14 @@ int main(int argc, char **argv) {
   static_dir = argv[3];
   data_dir = argv[4];
   read_repos();
-  for (int i = 6; i < argc; i++) {
-    char path[1024], *page = slurp(argv[1], argv[i], 0), *s = page, *a, *b;
-    snprintf(path, sizeof path, "%s/%s", argv[5], argv[i]);
+  for (lang = 0; lang < LANGS; lang++) for (int i = 6; i < argc; i++) {
+    char path[1024], *page = slurp(argv[1], argv[i], 0);
+    int n = snprintf(path, sizeof path, "%s/%s", argv[5], lang ? lang_code[lang] : "");
+    mkdir(path, 0755);
+    snprintf(path + n, sizeof path - (size_t)n, "%s%s", lang ? "/" : "", argv[i]);
     FILE *o = fopen(path, "wb");
     if (!o) die("cannot write", path);
-    while ((a = strstr(s, "{{")) && (b = strstr(a, "}}"))) {
-      fwrite(s, 1, (size_t)(a - s), o);
-      *b = 0;
-      token(o, a + 2);
-      s = b + 2;
-    }
-    fputs(s, o);
+    expand(o, page);
     printf("%s  %ld bytes\n", path, ftell(o));
     if (fclose(o)) die("cannot write", path);
     free(page);

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <title>{{name}}</title>
 <meta name="claude:search" content="Personal website of an engineer and building researcher, dark theme. One live heat simulation: a cutaway house at night with a glowing name beside it. Warm the air, open or insulate walls, and scroll to heat the room that holds that part of the work. Bio, publications and software.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Mechanical engineer and researcher in sustainable building technology. Publications, software and earlier work.">
-<style>
+<meta name="description" content="{{t:description}}">
+{{alternates}}<style>
 @font-face{font-family:Figtree;src:url({{font:font/figtree.woff2}}) format("woff2");font-weight:300 900}
 :root{--font:Figtree}
 {{file:base.css}}
@@ -15,41 +15,42 @@
 </head>
 <body>
 <div class="scene" id="scene">
+<nav class="lang" aria-label="{{t:languages}}">{{languages}}</nav>
 <header class="front"><h1><span>Jeroen</span> <br><span>van</span> <span>'t</span> <span>Ende</span></h1>
-<p><b>{{motto}}</b>Mechanical engineer and researcher in sustainable building technology. Everything I made is in this house.</p></header>
+<p><b lang="nl">{{motto}}</b>{{t:intro}}</p></header>
 <div class="stage" id="stage">
 <canvas id="field" aria-hidden="true"></canvas>
 {{file:house.svg}}
 <div class="strip">
-<div class="tools" id="tools" hidden><button id="t0" aria-pressed="true">Heat</button><button id="t1" aria-pressed="false">Cool</button><button id="t2" aria-pressed="false">Wall</button><button id="t3" aria-pressed="false">Open</button><button id="t4" aria-pressed="false">Insulate</button><button id="clear">Reset</button></div>
-<div class="clock" id="clockrow" hidden><output id="clock"></output><input id="hour" type="range" min="0" max="23.9" step=".1" value="19" aria-label="Time of day"><output id="temp" aria-label="Temperature at the pointer"></output></div>
+<div class="tools" id="tools" hidden><button id="t0" aria-pressed="true">{{t:heat}}</button><button id="t1" aria-pressed="false">{{t:cool}}</button><button id="t2" aria-pressed="false">{{t:wall}}</button><button id="t3" aria-pressed="false">{{t:open}}</button><button id="t4" aria-pressed="false">{{t:insulate}}</button><button id="clear">{{t:reset}}</button></div>
+<div class="clock" id="clockrow" hidden><output id="clock" data-say="{{t:out}}"></output><input id="hour" type="range" min="0" max="23.9" step=".1" value="19" aria-label="{{t:time}}"><output id="temp" aria-label="{{t:pointer}}"></output></div>
 </div>
 </div>
 <main>
-<section class="about" data-r="5" id="hall"><h2>Come in</h2>{{bio}}{{links}}{{activity}}</section>
+<section class="about" data-r="5" id="hall"><h2>{{t:come-in}}</h2>{{bio}}{{links}}{{activity}}</section>
 <section data-r="3" id="living-room"><h2>{{group-name:0}}</h2>
-<p class="lead">Most of what I build ends up in Home Assistant: a model of the house that learns from its own sensors, and a controller that plans with it.</p>
+<p class="lead">{{t:ha-lead}}</p>
 {{steps}}
-<h3>What a typical winter day costs</h3>
+<h3>{{t:days}}</h3>
 {{days}}
-<p class="meta">One real house in the Netherlands, measured in Home Assistant and compared per heating degree day. HeatMind had run there for only a few days and the weather differed between the periods, so these are early figures. <a href="{{days-url}}">How it was computed</a></p>
+<p class="meta">{{t:days-note}} <a href="{{days-url}}">{{t:computed}}</a></p>
 {{group:0}}</section>
 <section data-r="4" id="workshop"><h2>{{group-name:1}}</h2>{{group:1}}</section>
 <section data-r="2" id="lab"><h2>{{group-name:2}}</h2>{{group:2}}</section>
-<section data-r="1" id="study"><h2>Everything I wrote or co-wrote</h2>{{papers}}</section>
+<section data-r="1" id="study"><h2>{{t:papers}}</h2>{{papers}}</section>
 <section data-r="0" id="attic"><h2>{{group-name:3}}</h2>{{group:3}}</section>
-<section data-r="6" id="outside"><h2>Lately on Mastodon</h2>
+<section data-r="6" id="outside"><h2>{{t:posts}}</h2>
 <div data-api="{{mastodon-api}}" id="feed">{{posts}}</div>
-<p class="meta"><a href="{{mastodon-url}}">All posts, @kwabratseur@masto.nu</a></p></section>
-<section data-r="6" id="contact"><h2>Leave a message</h2>
-<form id="form" data-key="{{contact-key}}">
-<label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required maxlength="100">
-<label for="f-email">Your email address</label><input id="f-email" name="email" type="email" autocomplete="email" required maxlength="200">
-<label for="f-message">Message</label><textarea id="f-message" name="message" rows="6" required maxlength="5000"></textarea>
+<p class="meta"><a href="{{mastodon-url}}">{{t:all-posts}}</a></p></section>
+<section data-r="6" id="contact"><h2>{{t:leave}}</h2>
+<form id="form" data-key="{{contact-key}}" data-no-key="{{t:no-key}}" data-sending="{{t:sending}}" data-sent="{{t:sent}}" data-failed="{{t:failed}}">
+<label for="f-name">{{t:f-name}}</label><input id="f-name" name="name" autocomplete="name" required maxlength="100">
+<label for="f-email">{{t:f-email}}</label><input id="f-email" name="email" type="email" autocomplete="email" required maxlength="200">
+<label for="f-message">{{t:f-message}}</label><textarea id="f-message" name="message" rows="6" required maxlength="5000"></textarea>
 <input class="trap" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button id="f-send">Send message</button><p id="f-state" role="status"></p>
+<button id="f-send">{{t:f-send}}</button><p id="f-state" role="status"></p>
 </form></section>
-<footer>This page is one heat equation, solved in C in your browser. The room you read about is heated to 21.5 °C, and the rest follows through the walls. My <a href="{{old-site}}">old website</a> (2020 to 2022) still has notes on a 3D textile solar heat collector and renovation strategies.</footer>
+<footer>{{t:foot-1}} <a href="{{old-site}}">{{t:foot-2}}</a></footer>
 </main>
 </div>
 <script>

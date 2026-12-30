@@ -20,6 +20,7 @@ for (const h of document.querySelectorAll('h2')) {
   words.forEach((w, i) => { const s = document.createElement('span'); s.textContent = w; if (i) h.append(' '); h.append(s); });
 }
 const outside = house.querySelector('.post');
+const one = t => t.toFixed(1).replace('.', document.documentElement.lang === 'en' ? '.' : ',');   /* one decimal */
 const letters = [...document.querySelectorAll('h1, h2')];
 
 wasm(WASM).then(async m => {
@@ -84,7 +85,7 @@ wasm(WASM).then(async m => {
     m.quiet(innerWidth > 820 ? gw * .47 : gw, Math.min(1, scrollY / innerHeight * 2.5));
     m.draw(); cx.putImageData(img, 0, 0);
     const h = m.get_hour(), s = m.sunshine(), day = h > 6.5 && h < 17.5, u = day ? (h - 6.5) / 11 : ((h - 17.5 + 24) % 24) / 13;
-    rooms.forEach((g, i) => g.querySelector('.deg').textContent = m.room(i).toFixed(1) + '°');
+    rooms.forEach((g, i) => g.querySelector('.deg').textContent = one(m.room(i)) + '°');
     let q = 0; for (const r in rads) { const p = m.radiator(+r); q += p; rads[r].setAttribute('fill', mix([12, 32, 40], [255, 232, 180], p)); }
     $('orb').setAttribute('cx', 40 + u * 520); $('orb').setAttribute('cy', 112 - Math.sin(u * Math.PI) * 86);
     $('orb').setAttribute('fill', day ? '#ffc874' : '#e4ebe6'); $('orb').setAttribute('r', day ? 24 : 16);
@@ -92,8 +93,8 @@ wasm(WASM).then(async m => {
     puffs.forEach((p, i) => { const v = (t * .2 + i / 4) % 1; p.setAttribute('cx', 437 + Math.sin(v * 5 + i) * 7 + v * 26); p.setAttribute('cy', 84 - v * 70); p.setAttribute('r', 5 + v * 11); p.setAttribute('opacity', (1 - v) * Math.min(.45, q * .3)); });
     $('blades').setAttribute('transform', `rotate(${t * 90 % 360})`);
     if (!held) $('hour').value = h;
-    $('clock').textContent = `${String(h | 0).padStart(2, '0')}:${String(h % 1 * 6 | 0)}0, ${m.outside().toFixed(1)} °C out`;
-    $('temp').textContent = (at ? m.temperature(...at) : m.temperature(gw * .75, gh * .5)).toFixed(1) + ' °C';
+    $('clock').textContent = $('clock').dataset.say.replace('{1}', `${String(h | 0).padStart(2, '0')}:${String(h % 1 * 6 | 0)}0`).replace('{2}', one(m.outside()));
+    $('temp').textContent = one(at ? m.temperature(...at) : m.temperature(gw * .75, gh * .5)) + ' °C';
   }
 
   /* cover the drawn wall where it has been opened */

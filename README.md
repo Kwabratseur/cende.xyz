@@ -2,8 +2,9 @@
 
 The personal website of Jeroen van 't Ende, mostly in C.
 
-- `content/content.h`: all text, publications and projects. This is the file to edit.
-- `src/site.c`: the static site generator. Packs styles, the font and the WebAssembly into one page.
+- `content/content.h`: all text in English, Dutch and Lithuanian, publications and projects. This is the file to edit.
+- `src/site.c`: the static site generator. Packs styles, the font and the WebAssembly into one page per language:
+  `/`, `/nl/` and `/lt/`.
 - `src/wasm/scene.c`: the heat field, compiled to WebAssembly without a C library.
 - `static/`: the drawing of the house (`house.svg`), styles, and the script that ties page and solver together.
 - `data/`: the latest Mastodon posts and the activity of each repository, refreshed with `make data`.
@@ -34,7 +35,7 @@ The workflow *site* builds on every push. It publishes every night, and when you
 workflow). The source in Settings, Pages has to be *GitHub Actions*.
 
 The page has no absolute links, so a proxy in front is enough. Leave *Custom domain* empty, as for heatmind-site.
-In the server block for `cende.xyz` in nginx (or *Custom Nginx Configuration* in Nginx Proxy Manager):
+In the server block for `www.cende.xyz` in nginx (or *Custom Nginx Configuration* in Nginx Proxy Manager):
 
 ```nginx
 location / {
