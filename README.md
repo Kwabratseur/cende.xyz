@@ -21,7 +21,9 @@ Needs a C compiler, and clang with lld for WebAssembly.
 make serve
 ```
 
-`make data` needs curl, jq and git. The posts are also refreshed in the browser of the visitor, straight from masto.nu.
+`make data` needs curl, jq and git. When a visitor
+scrolls to the Mastodon panel, the browser gets the newest posts and the replies straight from masto.nu. Replies of others are
+never stored here.
 
 ## Contact form
 

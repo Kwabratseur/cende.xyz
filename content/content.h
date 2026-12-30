@@ -30,6 +30,7 @@ static const text bio[] = {
 #define MASTODON_HOST "masto.nu"
 #define MASTODON_ID   "111866844136783223"
 #define MASTODON_URL  "https://masto.nu/@kwabratseur"
+#define MASTODON_HANDLE "@kwabratseur"
 
 /* Contact form: the access key of web3forms.com, made for the address that has to receive the
  * messages. It is meant to be public; the address itself is nowhere in the site. */
@@ -318,10 +319,34 @@ static const struct phrase phrases[] = {
    {"Lately on Mastodon",
     "Laatst op Mastodon",
     "Naujausi įrašai Mastodon"}},
+  {"follow",
+   {"Follow",
+    "Volgen",
+    "Sekti"}},
+  {"feed-note",
+   {"These posts live on masto.nu, a Mastodon server. The replies belong to the people who wrote them.",
+    "Deze berichten staan op masto.nu, een Mastodon-server. De reacties zijn van de mensen die ze schreven.",
+    "Šie įrašai yra masto.nu, Mastodon serveryje. Atsakymai priklauso juos parašiusiems žmonėms."}},
   {"all-posts",
-   {"All posts, @kwabratseur@masto.nu",
-    "Alle berichten, @kwabratseur@masto.nu",
-    "Visi įrašai, @kwabratseur@masto.nu"}},
+   {"All posts on masto.nu",
+    "Alle berichten op masto.nu",
+    "Visi įrašai masto.nu"}},
+  {"more",
+   {"Read the whole conversation on masto.nu",
+    "Lees het hele gesprek op masto.nu",
+    "Skaityti visą pokalbį masto.nu"}},
+  {"replies",
+   {"Replies",
+    "Reacties",
+    "Atsakymai"}},
+  {"boosts",
+   {"Boosts",
+    "Boosts",
+    "Pasidalijimai"}},
+  {"likes",
+   {"Likes",
+    "Likes",
+    "Patiktukai"}},
   {"leave",
    {"Leave a message",
     "Laat een bericht achter",

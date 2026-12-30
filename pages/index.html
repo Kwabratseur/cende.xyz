@@ -40,8 +40,11 @@
 <section data-r="1" id="study"><h2>{{t:papers}}</h2>{{papers}}</section>
 <section data-r="0" id="attic"><h2>{{group-name:3}}</h2>{{group:3}}</section>
 <section data-r="6" id="outside"><h2>{{t:posts}}</h2>
-<div data-api="{{mastodon-api}}" id="feed">{{posts}}</div>
-<p class="meta"><a href="{{mastodon-url}}">{{t:all-posts}}</a></p></section>
+<div id="feed" data-host="{{mastodon-host}}" data-id="{{mastodon-id}}" data-more="{{t:more}}">
+<div class="bar"><p><b>{{mastodon-host}}</b><br>Mastodon</p><a class="pill" href="{{mastodon-url}}">{{t:follow}}</a></div>
+{{posts}}
+<div class="bar end"><p>{{t:feed-note}}</p><a href="{{mastodon-url}}">{{t:all-posts}}</a></div>
+</div></section>
 <section data-r="6" id="contact"><h2>{{t:leave}}</h2>
 <form id="form" data-key="{{contact-key}}" data-no-key="{{t:no-key}}" data-sending="{{t:sending}}" data-sent="{{t:sent}}" data-failed="{{t:failed}}">
 <label for="f-name">{{t:f-name}}</label><input id="f-name" name="name" autocomplete="name" required maxlength="100">

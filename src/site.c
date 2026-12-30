@@ -181,20 +181,82 @@ static void put_activity(FILE *o) {
   fputs("</p></div>\n", o);
 }
 
-/* data/posts.tsv: date, url, text */
+/* data/posts.tsv: see tools/fetch.sh */
+enum { WHEN, URL, LANGUAGE, REPLIES, BOOSTS, LIKES, MEDIA, PICTURE, WIDTH, HEIGHT, ALT, TAGS, TEXT, COLUMNS };
+
+static void put_word(FILE *o, const char *s, int n) {
+  char word[600];
+  if (n >= (int)sizeof word) n = sizeof word - 1;
+  memcpy(word, s, (size_t)n);
+  word[n] = 0;
+  if (!strncmp(word, "https://", 8)) {
+    fputs("<a href=\"", o); esc(o, word); fputs("\">", o);
+    if (strlen(word) > 38) { char end = word[38]; word[38] = 0; esc(o, word + 8); fputs("…", o); word[38] = end; } else esc(o, word + 8);
+    fputs("</a>", o);
+  } else if ((*word == '#' || *word == '@') && n > 1) { fputs("<span class=tag>", o); esc(o, word); fputs("</span>", o); }
+  else esc(o, word);
+}
+
+static void put_said(FILE *o, const char *s) {
+  fputs("<p>", o);
+  while (*s) {
+    int n = 0;
+    while (s[n] && s[n] != ' ' && strncmp(s + n, "¶", 2) && strncmp(s + n, "↵", 3)) n++;
+    if (n) put_word(o, s, n);
+    s += n;
+    if (*s == ' ') fputc(*s++, o);
+    else if (!strncmp(s, "¶", 2)) fputs("</p><p>", o), s += 2;
+    else if (!strncmp(s, "↵", 3)) fputs("<br>", o), s += 3;
+  }
+  fputs("</p>", o);
+}
+
+static void put_count(FILE *o, const char *what, const char *n, const char *path) {
+  fprintf(o, "<span class=%s title=\"%s\"><svg viewBox=\"0 0 24 24\" role=img aria-label=\"%s\"><path d=\"%s\"/></svg><b>%s</b></span>", what, say(what), say(what), path, n);
+}
+
+static void put_post(FILE *o, char **f, const char *avatar) {
+  fputs("<article class=post><div class=by><img class=face alt=\"\" loading=lazy referrerpolicy=no-referrer width=46 height=46 src=\"", o); esc(o, avatar);
+  fputs("\"><p><b class=who-name>" ME_NAME "</b> • <a class=when href=\"", o); esc(o, f[URL]);
+  fprintf(o, "\"><time datetime=\"%s\">%.10s</time></a><br><span class=handle>" MASTODON_HANDLE "</span></p></div><div class=said lang=\"%s\">", f[WHEN], f[WHEN], f[LANGUAGE]);
+  put_said(o, f[TEXT]);
+  fprintf(o, "</div><a class=\"media %s\"%s href=\"", f[MEDIA], *f[PICTURE] ? "" : " hidden"); esc(o, f[URL]);
+  fprintf(o, "\"><img loading=lazy referrerpolicy=no-referrer width=%s height=%s src=\"", f[WIDTH], f[HEIGHT]); esc(o, f[PICTURE]);
+  fputs("\" alt=\"", o); esc(o, f[ALT]); fputs("\"></a><p class=chips>", o);
+  for (char *t = f[TAGS]; *t; ) {
+    int n = (int)strcspn(t, " ");
+    if (n) { char tag[200]; snprintf(tag, sizeof tag, "%.*s", n, t); fputs("<span>", o); esc(o, tag); fputs("</span>", o); }
+    t += n + (t[n] == ' ');
+  }
+  fputs("</p><p class=counts>", o);
+  put_count(o, "replies", f[REPLIES], "M12 4a8 8 0 0 0-6.9 12L4 20l4-1.1A8 8 0 1 0 12 4z");
+  put_count(o, "boosts", f[BOOSTS], "M4 9.5C5.500 7.500 8 6.500 11 6.500h7m0 0l-3-3m3 3l-3 3M20 14.500c-1.500 2-4 3-7 3H6m0 0l3 3m-3-3l3-3");
+  put_count(o, "likes", f[LIKES], "M12 20C6 15.500 3.500 12.500 3.500 9a4.500 4.500 0 0 1 8.500-2 4.500 4.500 0 0 1 8.500 2c0 3.500-2.500 6.500-8.500 11z");
+  fputs("</p><div class=thread></div></article>\n", o);
+}
+
 static void put_posts(FILE *o) {
-  char *line = slurp(data_dir, "posts.tsv", 0);
-  fputs("<ul class=posts id=posts>\n", o);
+  char *line = slurp(data_dir, "posts.tsv", 0), *avatar = slurp(data_dir, "avatar.txt", 0);
+  avatar[strcspn(avatar, "\n")] = 0;
+  fputs("<div id=posts>\n", o);
   while (line && *line) {
-    char *next = strchr(line, '\n'), *url, *text;
+    char *next = strchr(line, '\n'), *f[COLUMNS];
     if (next) *next++ = 0;
-    if (!(url = strchr(line, '\t')) || !(text = strchr(url + 1, '\t'))) die("too few columns", "posts.tsv");
-    *url++ = *text++ = 0;
-    fputs("<li><p>", o); esc(o, text); fputs("</p><p class=meta><a href=\"", o); esc(o, url);
-    fputs("\">", o); esc(o, line); fputs("</a></p></li>\n", o);
+    for (int i = 0; i < COLUMNS; i++) {
+      if (!line) die("too few columns", "posts.tsv");
+      f[i] = line;
+      if ((line = strchr(line, '\t'))) *line++ = 0;
+    }
+    put_post(o, f, avatar);
     line = next;
   }
-  fputs("</ul>\n", o);
+  /* the browser fills copies of this one with newer posts and with replies */
+  char *none[COLUMNS];
+  for (int i = 0; i < COLUMNS; i++) none[i] = "";
+  none[WIDTH] = none[HEIGHT] = "0";
+  fputs("</div>\n<template id=post>", o);
+  put_post(o, none, "data:,");
+  fputs("</template>\n", o);
 }
 
 static void put_steps(FILE *o) {
@@ -268,7 +330,8 @@ static void token(FILE *o, const char *t) {
   else if (!strcmp(t, "days"))     put_days(o);
   else if (!strcmp(t, "days-url")) esc(o, DAYS_URL);
   else if (!strcmp(t, "mastodon-url")) esc(o, MASTODON_URL);
-  else if (!strcmp(t, "mastodon-api")) esc(o, "https://" MASTODON_HOST "/api/v1/accounts/" MASTODON_ID "/statuses?limit=20&exclude_replies=true&exclude_reblogs=true");
+  else if (!strcmp(t, "mastodon-host")) esc(o, MASTODON_HOST);
+  else if (!strcmp(t, "mastodon-id")) esc(o, MASTODON_ID);
   else if (!strcmp(t, "contact-key")) esc(o, CONTACT_KEY);
   else if (!strcmp(t, "lang"))     fputs(lang_code[lang], o);
   else if (!strcmp(t, "languages"))  put_languages(o);
