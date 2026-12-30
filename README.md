@@ -30,8 +30,8 @@ public; the address is not in the site. Without a key the form says that it is n
 
 ## Put it online
 
-The workflow *site* builds on every push and publishes only when you start it by hand. First choose *GitHub Actions* as the
-source in Settings, Pages. Pages on a private repository needs a paid GitHub plan; otherwise make the repository public first.
+The workflow *site* builds on every push. It publishes every night, and when you start it by hand (Actions, site, Run
+workflow). The source in Settings, Pages has to be *GitHub Actions*.
 
 The page has no absolute links, so a proxy in front is enough. Leave *Custom domain* empty, as for heatmind-site.
 In the server block for `cende.xyz` in nginx (or *Custom Nginx Configuration* in Nginx Proxy Manager):
