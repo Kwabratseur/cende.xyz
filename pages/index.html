@@ -6,6 +6,10 @@
 <meta name="claude:search" content="Personal website of an engineer and building researcher, dark theme. One live heat simulation: a cutaway house at night with a glowing name beside it. Warm the air, open or insulate walls, and scroll to heat the room that holds that part of the work. Bio, publications and software.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="{{t:description}}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{root}}files/icon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="{{icon:icon.svg}}">
+<link rel="apple-touch-icon" href="{{root}}files/icon-180.png">
+<meta name="theme-color" content="#0c252a">
 <link rel="me" href="{{mastodon-url}}">
 {{alternates}}<style>
 @font-face{font-family:Figtree;src:url({{font:font/figtree.woff2}}) format("woff2");font-weight:300 900}
@@ -22,6 +26,7 @@
 <div class="stage" id="stage">
 <canvas id="field" aria-hidden="true"></canvas>
 {{file:house.svg}}
+<a class="mark" href="#scene" aria-label="{{t:to-top}}">{{file:logo.svg}}</a>
 <div class="strip">
 <div class="tools" id="tools" hidden><button id="t0" aria-pressed="true">{{t:heat}}</button><button id="t1" aria-pressed="false">{{t:cool}}</button><button id="t2" aria-pressed="false">{{t:wall}}</button><button id="t3" aria-pressed="false">{{t:open}}</button><button id="t4" aria-pressed="false">{{t:insulate}}</button><button id="clear">{{t:reset}}</button></div>
 <div class="clock" id="clockrow" hidden><output id="clock" data-say="{{t:out}}"></output><input id="hour" type="range" min="0" max="23.9" step=".1" value="19" aria-label="{{t:time}}"><output id="temp" aria-label="{{t:pointer}}"></output></div>

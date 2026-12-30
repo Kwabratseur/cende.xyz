@@ -339,6 +339,8 @@ static void token(FILE *o, const char *t) {
   else if (!strncmp(t, "t:", 2))   esc(o, say(t + 2));
   else if (!strncmp(t, "wasm:", 5)) base64(o, wasm_dir, t + 5);
   else if (!strncmp(t, "font:", 5)) { fputs("data:font/woff2;base64,", o); base64(o, static_dir, t + 5); }
+  else if (!strncmp(t, "icon:", 5)) { fputs("data:image/svg+xml;base64,", o); base64(o, static_dir, t + 5); }
+  else if (!strcmp(t, "root"))     fputs(lang ? "../" : "", o);
   else if (!strncmp(t, "file:", 5)) { char *b = slurp(static_dir, t + 5, 0); expand(o, b); free(b); }
   else die("unknown token", t);
 }

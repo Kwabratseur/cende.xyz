@@ -106,7 +106,7 @@ wasm(WASM).then(async m => {
   }
 
   function touch(e) {
-    if (e.target.closest('main, .strip, .lang')) { at = last = null; return; }
+    if (e.target.closest('main, .strip, .lang, .mark')) { at = last = null; return; }
     box = stage.getBoundingClientRect();
     at = [(e.clientX - box.left) / W * gw, (e.clientY - box.top) / H * gh];
     const o = last || at, n = Math.ceil(Math.hypot(at[0] - o[0], at[1] - o[1])) || 1;
@@ -121,7 +121,7 @@ wasm(WASM).then(async m => {
   /* every click is a burst of heat or cold, and quick clicks add up */
   let pace = 0, before = 0;
   scene.addEventListener('click', e => {
-    if (tool > 1 || moved || e.target.closest('main, .strip, .lang')) return;
+    if (tool > 1 || moved || e.target.closest('main, .strip, .lang, .mark')) return;
     box = stage.getBoundingClientRect();
     const x = e.clientX - box.left, y = e.clientY - box.top;
     pace = Math.min(12, pace * Math.exp((before - e.timeStamp) / 900) + 1); before = e.timeStamp;
