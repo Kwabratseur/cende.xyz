@@ -139,7 +139,7 @@ static const struct project projects[] = {
    "Een overzichtelijk bedieningspaneel voor de Rigol DS1054Z-oscilloscoop: diep geheugen, decoderen, rekenen en begeleide testreeksen. Nog een vroege versie.",
    "Aiškus valdymo skydelis oscilografui Rigol DS1054Z: gilioji atmintis, dekodavimas, matematika ir testų sekos su nurodymais. Kol kas ankstyva versija."},
    "https://github.com/Kwabratseur/scopedeck",
-   {{ONGOING, ""}, {TOOL, ""}},
+   {{ONGOING, ""}, {APP, "https://github.com/Kwabratseur/scopedeck/releases"}},
    SAME(""), ""},
   {MEASURE, "Track & Trace",
    {"Track building performance, and trace errors back to the source that caused them.",
