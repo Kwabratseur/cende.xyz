@@ -8,7 +8,7 @@ The personal website of Jeroen van 't Ende, mostly in C.
 - `src/wasm/scene.c`: the heat field, compiled to WebAssembly without a C library.
 - `static/`: the drawing of the house (`house.svg`), styles, and the script that ties page and solver together.
 - `static/logo.svg`, `static/icon.svg`: the logo, isotherms of the heat equation, computed by `tools/logo.py`.
-- `data/`: the latest Mastodon posts and the activity of each repository, refreshed with `make data`.
+- `data/`: the latest Mastodon posts, citation counts (OpenAlex) and the history of each repository, refreshed with `make data`.
 - `files/`: documents to download, such as the thesis. They are copied to the site as they are.
 
 The page is one simulation. The house, the ground, the night air and the name are cells in the same grid; walls insulate,

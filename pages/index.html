@@ -40,6 +40,7 @@
 <h3>{{t:days}}</h3>
 {{days}}
 <p class="meta">{{t:days-note}} <a href="{{days-url}}">{{t:computed}}</a></p>
+{{legend}}
 {{group:0}}</section>
 <section data-r="4" id="workshop"><h2>{{group-name:1}}</h2>{{group:1}}</section>
 <section data-r="2" id="lab"><h2>{{group-name:2}}</h2>{{group:2}}</section>
@@ -47,7 +48,7 @@
 <section data-r="0" id="attic"><h2>{{group-name:3}}</h2>{{group:3}}</section>
 <section data-r="6" id="outside"><h2>{{t:posts}}</h2>
 <div id="feed" data-host="{{mastodon-host}}" data-id="{{mastodon-id}}" data-more="{{t:more}}">
-<div class="bar"><p><b>{{mastodon-host}}</b><br>Mastodon</p><a class="pill" href="{{mastodon-url}}">{{t:follow}}</a></div>
+<div class="bar"><p><b>{{mastodon-host}}</b><br>Mastodon</p><a class="follow" href="{{mastodon-url}}">{{t:follow}}</a></div>
 {{posts}}
 <div class="bar end"><p>{{t:feed-note}}</p><a href="{{mastodon-url}}">{{t:all-posts}}</a></div>
 </div></section>

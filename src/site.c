@@ -5,6 +5,7 @@
  * Reads pages/<name>.html, replaces {{token}} and writes one self-contained
  * file per page and language (English at the top, others in nl/ and lt/): styles, fonts and WebAssembly are inside it, so it works
  * behind any proxy and under any path. An unknown token stops the build. */
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +103,50 @@ static void put_links(FILE *o) {
   fputs("</ul>\n", o);
 }
 
+/* splits a line of a table in data/ in place, returns the next line */
+static char *columns(char *line, char **f, int n, const char *name) {
+  char *next = strchr(line, '\n');
+  if (next) *next++ = 0;
+  for (int i = 0; i < n; i++) {
+    if (!line) die("too few columns", name);
+    f[i] = line;
+    if ((line = strchr(line, '\t'))) *line++ = 0;
+  }
+  return next;
+}
+
+/* a pill; with a url it is a button with an arrow */
+static void put_pill(FILE *o, const char *css, const char *label, const char *version, const char *url) {
+  if (*url) { fprintf(o, "<a class=\"pill-%s pill\" href=\"", css); esc(o, url); fputs("\">", o); } else fprintf(o, "<span class=\"pill-%s pill\">", css);
+  esc(o, label);
+  if (*version) { fputs(" <small>", o); esc(o, version); fputs("</small>", o); }
+  fputs(*url ? "<svg viewBox=\"0 0 12 12\" aria-hidden=true><path d=\"M3 9L9 3M4.5 3H9v4.5\"/></svg></a>" : "</span>", o);
+}
+
+static void put_legend(FILE *o) {
+  fprintf(o, "<aside class=legend aria-label=\"%s\"><h3>%s</h3><dl>", say("legend"), say("legend"));
+  for (int k = 1; k < KINDS; k++) {
+    fputs("<dt>", o); put_pill(o, kinds[k].css, kinds[k].name[lang], "", "");
+    fputs("</dt><dd>", o); esc(o, kinds[k].meaning[lang]); fputs("</dd>", o);
+  }
+  fprintf(o, "</dl><p>%s</p></aside>\n", say("legend-link"));
+}
+
+/* data/citations.tsv: doi, times cited, page at OpenAlex */
+static void put_cited(FILE *o, const char *doi) {
+  char *all = slurp(data_dir, "citations.tsv", 0), *line = all, *f[3];
+  while (line && *line) {
+    line = columns(line, f, 3, "citations.tsv");
+    if (strcmp(f[0], doi) || !atoi(f[1])) continue;
+    char label[64];
+    FILE *m = fmemopen(label, sizeof label, "w");
+    fill(m, "cited", f[1], "", "");
+    fclose(m);
+    put_pill(o, "cited", label, "", f[2]);
+  }
+  free(all);
+}
+
 static void put_papers(FILE *o) {
   fputs("<ol class=papers>\n", o);
   for (size_t i = 0; i < N(papers); i++) {
@@ -114,70 +159,74 @@ static void put_papers(FILE *o) {
     fputs("</p><p class=venue>", o);
     esc(o, p->venue[lang]);
     if (*p->id) { fputs(" <span class=id>", o); esc(o, p->id); fputs("</span>", o); }
+    fputs("</p><p class=pills>", o);
+    put_cited(o, p->id);
+    if (p->also) put_pill(o, "more", p->also, "", p->also_url);
     fputs("</p></div></li>\n", o);
   }
-  fputs("</ol>\n", o);
+  fprintf(o, "</ol>\n<p class=meta>%s</p>\n", say("cited-note"));
 }
 
-/* data/repos.tsv: url, commits, last commit, stars, 52 weekly counts */
-#define WEEKS 52
-struct repo { char *url; int commits, stars, week[WEEKS]; char *last; };
+/* data/repos.tsv: url, commits, first and last day, stars, version, and the commits
+ * in equal steps from the first day to the last */
+#define CELLS 400
+struct repo { char *url, *first, *last, *version, *cells; int commits, stars; };
 static struct repo repos[64];
 static size_t repo_count;
 
 static void read_repos(void) {
-  char *line = slurp(data_dir, "repos.tsv", 0);
+  char *line = slurp(data_dir, "repos.tsv", 0), *f[7];
   while (line && *line && repo_count < N(repos)) {
-    struct repo *r = &repos[repo_count++];
-    char *next = strchr(line, '\n'), *f[5];
-    if (next) *next++ = 0;
-    for (int i = 0; i < 5; i++) {
-      f[i] = line;
-      line = strchr(line, '\t');
-      if (line) *line++ = 0; else if (i < 4) die("too few columns", "repos.tsv");
-    }
-    r->url = f[0]; r->commits = atoi(f[1]); r->last = f[2]; r->stars = atoi(f[3]);
-    char *c = f[4];
-    for (int i = 0; i < WEEKS; i++) r->week[i] = (int)strtol(c, &c, 10), c += *c == ',';
-    line = next;
+    line = columns(line, f, 7, "repos.tsv");
+    repos[repo_count++] = (struct repo){f[0], f[2], f[3], f[5], f[6], atoi(f[1]), atoi(f[4])};
   }
 }
 
-/* a year of commits, one cell a week, coloured like the heat field */
-static void put_weeks(FILE *o, const int *week) {
-  fprintf(o, "<span class=weeks role=img aria-label=\"%s\">", say("weeks"));
-  for (int i = 0; i < WEEKS; i++) {
-    int c = week[i];
-    fprintf(o, "<i class=w%d></i>", c >= 60 ? 5 : c >= 25 ? 4 : c >= 8 ? 3 : c >= 3 ? 2 : c > 0);
+static const struct repo *find_repo(const char *url) {
+  for (size_t i = 0; i < repo_count; i++) if (!strcmp(repos[i].url, url)) return &repos[i];
+  return 0;
+}
+
+static int doublings(int n) { int d = 0; while (n >>= 1) d++; return d; }
+
+/* a row of cells, coloured like the heat field; the busiest one is the warmest, and
+ * every colour stands for a number of doublings, so that quiet years stay visible */
+static void put_cells(FILE *o, const char *list) {
+  int c[CELLS], n = 0, most = 1;
+  for (char *s = (char *)list; *s && n < CELLS; n++) {
+    c[n] = (int)strtol(s, &s, 10);
+    if (c[n] > most) most = c[n];
+    s += *s == ',';
   }
+  fprintf(o, "<span class=weeks style=\"--n:%d\" role=img aria-label=\"%s\">", n, say("weeks"));
+  for (int i = 0; i < n; i++) fprintf(o, "<i class=w%d></i>", !c[i] ? 0 : c[i] == most ? 5 : 1 + 4 * doublings(c[i]) / (doublings(most) + 1));
   fputs("</span>", o);
 }
 
-static void put_repo(FILE *o, const char *url) {
-  for (size_t i = 0; i < repo_count; i++) {
-    const struct repo *r = &repos[i];
-    int busy = 0;
-    if (strcmp(r->url, url)) continue;
-    for (int w = 0; w < WEEKS; w++) busy |= r->week[w];
-    fputs("<p class=git>", o);
-    if (busy) put_weeks(o, r->week);
-    fputs("<span>", o);
-    fill(o, "repo", number(r->commits), r->last, "");
-    if (r->stars > 0) fill(o, "stars", number(r->stars), "", "");
-    fputs("</span></p>", o);
-  }
+static void put_repo(FILE *o, const struct repo *r) {
+  fputs("<p class=git>", o);
+  put_cells(o, r->cells);
+  fputs("<span>", o);
+  if (strcmp(r->first, r->last)) fill(o, "repo", number(r->commits), r->first, r->last); else fill(o, "repo-once", number(r->commits), r->first, "");
+  if (r->stars > 0) fill(o, "stars", number(r->stars), "", "");
+  fputs("</span></p>", o);
 }
 
+/* data/months.txt: the first month, then the commits of all repositories per month */
 static void put_activity(FILE *o) {
-  int week[WEEKS] = {0}, year = 0, all = 0;
+  char *months = slurp(data_dir, "months.txt", 0), *cells = strchr(months, '\t'), first[5] = "", last[5] = "";
+  int all = 0;
+  if (!cells) die("no months", "months.txt");
+  cells[strcspn(cells, "\n")] = 0;
   for (size_t i = 0; i < repo_count; i++) {
     all += repos[i].commits;
-    for (int w = 0; w < WEEKS; w++) week[w] += repos[i].week[w], year += repos[i].week[w];
+    if (strcmp(repos[i].last, last) > 0) memcpy(last, repos[i].last, 4);
   }
+  memcpy(first, months, 4);
   fputs("<div class=\"git all\">", o);
-  put_weeks(o, week);
-  fputs("<p>", o);
-  fill(o, "activity", number(all), number((int)repo_count), number(year));
+  put_cells(o, cells + 1);
+  fprintf(o, "<p class=ends><span>%s</span><span>%s</span></p><p>", first, last);
+  fill(o, "activity", number(all), number((int)repo_count), first);
   fputs("</p></div>\n", o);
 }
 
@@ -236,19 +285,12 @@ static void put_post(FILE *o, char **f, const char *avatar) {
 }
 
 static void put_posts(FILE *o) {
-  char *line = slurp(data_dir, "posts.tsv", 0), *avatar = slurp(data_dir, "avatar.txt", 0);
+  char *line = slurp(data_dir, "posts.tsv", 0), *avatar = slurp(data_dir, "avatar.txt", 0), *f[COLUMNS];
   avatar[strcspn(avatar, "\n")] = 0;
   fputs("<div id=posts>\n", o);
   while (line && *line) {
-    char *next = strchr(line, '\n'), *f[COLUMNS];
-    if (next) *next++ = 0;
-    for (int i = 0; i < COLUMNS; i++) {
-      if (!line) die("too few columns", "posts.tsv");
-      f[i] = line;
-      if ((line = strchr(line, '\t'))) *line++ = 0;
-    }
+    line = columns(line, f, COLUMNS, "posts.tsv");
     put_post(o, f, avatar);
-    line = next;
   }
   /* the browser fills copies of this one with newer posts and with replies */
   char *none[COLUMNS];
@@ -282,18 +324,21 @@ static void put_group(FILE *o, enum group g) {
   fputs("<ul class=projects>\n", o);
   for (size_t i = 0; i < N(projects); i++) {
     const struct project *p = &projects[i];
+    const struct repo *r = find_repo(p->url);
     if (p->g != g) continue;
-    int a = (int)p->from, b = (int)(p->to - 1e-6);
     fprintf(o, "<li id=project-%zu><h3>", i);
     anchor(o, p->url, p->name);
+    if (r) fprintf(o, strncmp(r->first, r->last, 4) ? " <small>%.4s–%.4s</small>" : " <small>%.4s</small>", r->first, r->last);
     fputs("</h3><p>", o);
     esc(o, p->line[lang]);
-    fprintf(o, "</p><p class=meta><span>%d", a);
-    if (b > a) fprintf(o, "–%d", b);
-    fputs("</span>", o);
-    if (*p->more_url) { fputc(' ', o); anchor(o, p->more_url, p->more[lang]); }
+    fputs("</p><p class=pills>", o);
+    for (int k = 0; k < KINDS && p->pills[k].kind; k++) {
+      const struct pill *l = &p->pills[k];
+      put_pill(o, kinds[l->kind].css, kinds[l->kind].name[lang], r && l->kind == APP ? r->version : "", l->url);
+    }
+    if (*p->more_url) put_pill(o, "more", p->more[lang], "", p->more_url);
     fputs("</p>", o);
-    put_repo(o, p->url);
+    if (r) put_repo(o, r);
     fputs("</li>\n", o);
   }
   fputs("</ul>\n", o);
@@ -325,6 +370,7 @@ static void token(FILE *o, const char *t) {
   else if (sscanf(t, "group:%d", &g) == 1 && g >= 0 && g < GROUPS) put_group(o, g);
   else if (sscanf(t, "group-name:%d", &g) == 1 && g >= 0 && g < GROUPS) esc(o, group_name[g][lang]);
   else if (!strcmp(t, "activity")) put_activity(o);
+  else if (!strcmp(t, "legend"))   put_legend(o);
   else if (!strcmp(t, "posts"))    put_posts(o);
   else if (!strcmp(t, "steps"))    put_steps(o);
   else if (!strcmp(t, "days"))     put_days(o);

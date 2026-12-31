@@ -15,7 +15,7 @@ _site: build/site $(WASM) $(wildcard pages/* static/* static/font/* files/* data
 
 build/site: src/site.c content/content.h
 	@mkdir -p build
-	$(CC) -std=c11 -O2 -Wall -Wextra -o $@ $<
+	$(CC) -std=c11 -O2 -Wall -Wextra -Wno-missing-field-initializers -o $@ $<
 
 build/%.wasm: src/wasm/%.c src/wasm/lab.h
 	@mkdir -p build
